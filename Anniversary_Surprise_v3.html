@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Anniversary, My Love! ❤️</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        softpink: '#FDEBF0',
+                        crimson: '#C22B48',
+                        crimsonDark: '#9E0B0F',
+                        cardbg: '#FFF8FA',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        cursive: ['Caveat', 'cursive'],
+                        serif: ['Playfair Display', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FDEBF0;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Outfit', sans-serif;
+            touch-action: manipulation;
+        }
+
+        /* Floating Background Canvas */
+        #heart-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Main Landing Cards */
+        .surprise-card {
+            background: #FFF8FA;
+            box-shadow: 0 10px 25px -5px rgba(225, 112, 140, 0.18), 0 8px 10px -6px rgba(225, 112, 140, 0.1);
+            transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.24s ease;
+            touch-action: manipulation;
+            user-select: none;
+        }
+        .surprise-card * {
+            pointer-events: none;
+        }
+        .surprise-card:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 20px 30px -10px rgba(194, 43, 72, 0.28);
+        }
+        .surprise-card:active {
+            transform: translateY(-2px) scale(0.97);
+        }
+
+        /* Number Badges */
+        .number-badge {
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 36px;
+            height: 36px;
+            background-color: #C22B48;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 15px;
+            box-shadow: 0 4px 8px rgba(194, 43, 72, 0.35);
+            z-index: 20;
+        }
+
+        /* Modal Backdrop & Card Transition - Lightweight GPU Accelerated */
+        .modal-backdrop {
+            background: rgba(120, 8, 12, 0.74);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+            will-change: opacity;
+        }
+        .modal-backdrop.is-open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .modal-card {
+            transform: translate3d(0, 12px, 0) scale(0.96);
+            transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform;
+        }
+        .modal-backdrop.is-open .modal-card {
+            transform: translate3d(0, 0, 0) scale(1);
+        }
+
+        /* OPTION 1: 3D Envelope Animation */
+        .envelope-container {
+            perspective: 1000px;
+            touch-action: manipulation;
+        }
+        .envelope-flap {
+            transform-origin: top center;
+            transition: transform 0.75s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .envelope-flap.open {
+            transform: rotateX(180deg);
+            z-index: 5;
+        }
+        .letter-paper {
+            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .letter-paper.slide-up {
+            transform: translateY(-85px);
+            z-index: 25;
+        }
+
+        /* OPTION 2: Stacked Polaroid Deck (Exact Reference Proportions + Photo Fade/Zoom) */
+        .moments-header {
+            opacity: 0;
+            transform: translateY(-16px);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .moments-header.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .polaroid-stack-stage {
+            position: relative;
+            width: min(88vw, 370px);
+            height: calc(min(88vw, 370px) * 1.18);
+            margin: 0 auto;
+            touch-action: pan-y;
+            user-select: none;
+        }
+        @media (min-width: 640px) {
+            .polaroid-stack-stage {
+                width: 410px;
+                height: 484px;
+            }
+        }
+
+        .polaroid-card {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(165deg, #FFFFFF 0%, #FAF8F5 100%);
+            padding: 16px 16px 26px 16px;
+            border-radius: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 14px 30px rgba(0, 0, 0, 0.30), 0 4px 10px rgba(0, 0, 0, 0.16);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            cursor: grab;
+            will-change: transform, opacity;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+        }
+        .polaroid-card:active {
+            cursor: grabbing;
+        }
+        .polaroid-card.dragging,
+        .polaroid-card.no-transition {
+            transition: none !important;
+        }
+        .polaroid-card::before {
+            content: '';
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-1deg);
+            width: 84px;
+            height: 22px;
+            background: rgba(255, 232, 236, 0.88);
+            border-left: 1px dashed rgba(255, 255, 255, 0.55);
+            border-right: 1px dashed rgba(255, 255, 255, 0.55);
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .polaroid-photo-slot {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            background: #F6ECEE;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            flex-shrink: 0;
+        }
+        .polaroid-photo-slot .polaroid-blur-bg {
+            position: absolute;
+            inset: -14px;
+            width: calc(100% + 28px);
+            height: calc(100% + 28px);
+            object-fit: cover;
+            pointer-events: none;
+            filter: blur(14px) saturate(1.1);
+            opacity: 0.92;
+            transform: scale(1.08);
+            transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, filter;
+            z-index: 1;
+        }
+        .polaroid-photo-slot .polaroid-main-img {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+            opacity: 0.45;
+            filter: blur(8px);
+            transform: scale(0.93);
+            transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform, filter;
+            z-index: 2;
+        }
+        .polaroid-card.is-active-photo .polaroid-photo-slot .polaroid-main-img {
+            opacity: 1;
+            filter: blur(0px);
+            transform: scale(1.03);
+        }
+
+        @keyframes photoFadeZoomClear {
+            0% {
+                opacity: 0.35;
+                filter: blur(9px);
+                transform: scale(0.93);
+            }
+            65% {
+                opacity: 0.95;
+                filter: blur(2px);
+            }
+            100% {
+                opacity: 1;
+                filter: blur(0px);
+                transform: scale(1.03);
+            }
+        }
+        .polaroid-photo-slot .polaroid-main-img.photo-reveal-anim {
+            animation: photoFadeZoomClear 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes blurBackdropSettle {
+            0% {
+                opacity: 0.95;
+                filter: blur(15px) saturate(1.15);
+                transform: scale(1.1);
+            }
+            100% {
+                opacity: 0.72;
+                filter: blur(12px) saturate(1.05);
+                transform: scale(1.06);
+            }
+        }
+        .polaroid-photo-slot .polaroid-blur-bg.blur-settle-anim {
+            animation: blurBackdropSettle 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .polaroid-caption-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 6px 0 6px;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .moments-back-btn {
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .moments-back-btn.show { opacity: 1; transform: translateY(0); }
+
+        /* OPTION 3: Video / Music Box Entrance */
+        .music-header {
+            opacity: 0;
+            transform: translateY(-16px);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .music-header.show { opacity: 1; transform: translateY(0); }
+
+        .music-video-box {
+            opacity: 0;
+            transform: translateY(18px) scale(0.96);
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .music-video-box.show { opacity: 1; transform: translateY(0) scale(1); }
+
+        .xoxo-stamp {
+            background-color: #FF8BA0;
+            background-image: radial-gradient(#FFF 15%, transparent 16%);
+            background-size: 8px 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            border: 2px dashed #FFF;
+        }
+
+        /* OPTION 4: Anniversary Note Styling */
+        .binder-paper {
+            background-color: #FFFDF7;
+            background-image: linear-gradient(#E8E2D5 1px, transparent 1px);
+            background-size: 100% 28px;
+            box-shadow: 0 12px 24px -5px rgba(0,0,0,0.12);
+        }
+
+        /* Dodging No Button Transition */
+        #no-btn {
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between items-center relative overflow-x-hidden selection:bg-rose-200">
+
+    <!-- Canvas for Floating Background Hearts -->
+    <canvas id="heart-canvas"></canvas>
+
+    <!-- HEADER SECTION -->
+    <header class="relative z-10 pt-10 sm:pt-14 text-center px-4">
+        <h1 class="font-cursive text-6xl sm:text-7xl md:text-8xl text-[#9E0B0F] font-bold tracking-wide leading-none drop-shadow-sm">
+            Happy Anniversary, My Love!
+        </h1>
+        <p class="text-[#9E0B0F] text-lg sm:text-2xl font-medium tracking-wide mt-2">
+            Choose an anniversary surprise.
+        </p>
+    </header>
+
+    <!-- MAIN SURPRISE CARDS GRID -->
+    <main class="relative z-10 w-full max-w-5xl px-6 my-auto py-8">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8">
+
+            <!-- CARD 1: TYPEWRITER / LETTER -->
+            <button type="button" data-open-modal="modal-letter" class="surprise-card relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center cursor-pointer border-2 border-white/60 aspect-square focus:outline-none focus:ring-4 focus:ring-rose-300">
+                <span class="number-badge">1</span>
+                <div class="w-full h-full flex items-center justify-center p-2">
+                    <svg viewBox="0 0 200 200" class="w-full h-full max-h-48 drop-shadow-md">
+                        <g transform="translate(0, 10)">
+                            <rect x="45" y="45" width="110" height="70" rx="4" fill="#A4DFDB" stroke="#77BDB7" stroke-width="2" />
+                            <rect x="52" y="52" width="96" height="56" rx="2" fill="#FAF6ED" />
+                            <path d="M 62 70 C 62 65, 55 65, 55 70 C 55 75, 62 78, 62 80 C 62 78, 69 75, 69 70 C 69 65, 62 65, 62 70 Z" fill="#E86B85" />
+                            <text x="74" y="76" font-family="'Caveat', cursive" font-size="22" font-weight="bold" fill="#5A8884">Love</text>
+                            <rect x="25" y="95" width="150" height="55" rx="14" fill="#FF8DA4" />
+                            <rect x="20" y="102" width="160" height="20" rx="8" fill="#E65272" />
+                            <rect x="15" y="118" width="170" height="32" rx="10" fill="#FFA5B7" />
+                            <g fill="#D83F60">
+                                <circle cx="45" cy="128" r="4" /><circle cx="60" cy="128" r="4" /><circle cx="75" cy="128" r="4" />
+                                <circle cx="90" cy="128" r="4" /><circle cx="105" cy="128" r="4" /><circle cx="120" cy="128" r="4" />
+                                <circle cx="135" cy="128" r="4" /><circle cx="150" cy="128" r="4" />
+                                <circle cx="52" cy="138" r="4" /><circle cx="67" cy="138" r="4" /><circle cx="82" cy="138" r="4" />
+                                <circle cx="97" cy="138" r="4" /><circle cx="112" cy="138" r="4" /><circle cx="127" cy="138" r="4" />
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </button>
+
+            <!-- CARD 2: CAMERA / POLAROID MEMORIES -->
+            <button type="button" data-open-modal="modal-camera" class="surprise-card relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center cursor-pointer border-2 border-white/60 aspect-square focus:outline-none focus:ring-4 focus:ring-rose-300">
+                <span class="number-badge">2</span>
+                <div class="w-full h-full flex items-center justify-center p-2">
+                    <svg viewBox="0 0 200 200" class="w-full h-full max-h-48 drop-shadow-md">
+                        <g transform="translate(0, 15)">
+                            <rect x="60" y="42" width="22" height="12" rx="3" fill="#E2748B" />
+                            <rect x="130" y="46" width="16" height="8" rx="2" fill="#BE4D64" />
+                            <rect x="30" y="52" width="140" height="95" rx="24" fill="#FF8DA4" />
+                            <circle cx="100" cy="102" r="36" fill="#E26D85" />
+                            <circle cx="100" cy="102" r="30" fill="#3D1C24" />
+                            <circle cx="100" cy="102" r="22" fill="#1F0C11" />
+                            <circle cx="93" cy="95" r="5" fill="#FFFFFF" opacity="0.75" />
+                        </g>
+                    </svg>
+                </div>
+            </button>
+
+            <!-- CARD 3: RADIO / VIDEO -->
+            <button type="button" data-open-modal="modal-radio" class="surprise-card relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center cursor-pointer border-2 border-white/60 aspect-square focus:outline-none focus:ring-4 focus:ring-rose-300">
+                <span class="number-badge">3</span>
+                <div class="w-full h-full flex items-center justify-center p-2">
+                    <svg viewBox="0 0 200 200" class="w-full h-full max-h-48 drop-shadow-md">
+                        <g transform="translate(0, 10)">
+                            <line x1="125" y1="58" x2="65" y2="20" stroke="#5A2E38" stroke-width="3" stroke-linecap="round" />
+                            <circle cx="63" cy="19" r="3" fill="#5A2E38" />
+                            <rect x="30" y="58" width="140" height="90" rx="22" fill="#FFA5B5" />
+                            <rect x="42" y="70" width="116" height="42" rx="12" fill="#FFF2F4" stroke="#EAA2B0" stroke-width="2"/>
+                            <circle cx="58" cy="126" r="10" fill="#7A3545" />
+                            <circle cx="142" cy="126" r="10" fill="#7A3545" />
+                            <rect x="80" y="120" width="40" height="12" rx="4" fill="#5E2734" />
+                        </g>
+                    </svg>
+                </div>
+            </button>
+
+            <!-- CARD 4: KEY / ANNIVERSARY FLOW -->
+            <button type="button" data-open-modal="modal-key" class="surprise-card relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center cursor-pointer border-2 border-white/60 aspect-square focus:outline-none focus:ring-4 focus:ring-rose-300">
+                <span class="number-badge">4</span>
+                <div class="w-full h-full flex items-center justify-center p-2">
+                    <svg viewBox="0 0 200 200" class="w-full h-full max-h-48 drop-shadow-md">
+                        <g transform="translate(0, 10)">
+                            <path d="M 100 65 C 100 40, 60 30, 60 55 C 60 78, 100 95, 100 95 C 100 95, 140 78, 140 55 C 140 30, 100 40, 100 65 Z" fill="#E6D3C5" stroke="#B8A090" stroke-width="3" />
+                            <path d="M 100 63 C 100 46, 72 38, 72 56 C 72 72, 100 84, 100 84 C 100 84, 128 72, 128 56 C 128 38, 100 46, 100 63 Z" fill="#FFF5EE" />
+                            <rect x="96" y="92" width="8" height="75" rx="3" fill="#D4C0B2" stroke="#AA9283" stroke-width="2" />
+                            <path d="M 104 148 L 120 148 L 120 154 L 112 154 L 112 160 L 122 160 L 122 166 L 104 166 Z" fill="#D4C0B2" stroke="#AA9283" stroke-width="2" />
+                            <g transform="translate(100, 102)">
+                                <path d="M 0 0 C -25 -15, -30 10, 0 5 Z" fill="#E86B85" />
+                                <path d="M 0 0 C 25 -15, 30 10, 0 5 Z" fill="#E86B85" />
+                                <circle cx="0" cy="2" r="5" fill="#C44D66" />
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </button>
+
+        </div>
+    </main>
+
+    <!-- INSTRUCTION FOOTER -->
+    <footer class="relative z-10 text-center pb-6 sm:pb-8">
+        <p class="text-[#B01E2E] text-base sm:text-xl italic font-normal tracking-wide opacity-80">
+            (tap on the items!)
+        </p>
+    </footer>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- MODAL 1: ENVELOPE / LOVE LETTER SEQUENCE -->
+    <div id="modal-letter" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3 sm:p-6">
+        <div class="modal-card bg-[#FDE8ED] border-4 border-white/80 rounded-3xl p-4 sm:p-8 max-w-2xl w-full shadow-2xl relative max-h-[95vh] overflow-y-auto flex flex-col items-center justify-between min-h-[550px]">
+
+            <button type="button" aria-label="Close modal" onclick="closeEnvelopeModal()" class="absolute top-4 right-4 text-[#900000] hover:bg-rose-200/50 w-9 h-9 rounded-full flex items-center justify-center transition z-50">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+
+            <!-- STEPS 1 & 2: ENVELOPE -->
+            <div id="envelope-stage" class="w-full flex flex-col items-center justify-between my-auto">
+                <div class="flex flex-col items-center mb-4">
+                    <h2 id="envelope-title" class="font-serif text-3xl sm:text-5xl text-[#9E0B0F] font-normal tracking-wide text-center">
+                        An Anniversary Letter For You!
+                    </h2>
+                    <button type="button" id="letter-music-btn" onclick="toggleLetterMusic()" class="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 hover:bg-white text-[#9E0B0F] font-semibold text-xs sm:text-sm shadow-md transition active:scale-95">
+                        <i id="letter-music-icon" class="fas fa-volume-up"></i>
+                        <span id="letter-music-label">Music: On</span>
+                    </button>
+                </div>
+
+                <div onclick="handleEnvelopeClick()" class="envelope-container relative w-full max-w-md aspect-[4/3] cursor-pointer group my-4">
+                    <div class="absolute inset-0 bg-[#800508] rounded-2xl shadow-xl overflow-hidden">
+                        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                    </div>
+
+                    <div id="envelope-letter-sheet" class="letter-paper absolute left-6 right-6 top-8 bottom-6 bg-[#FAF6F0] rounded-lg shadow-md p-5 border border-amber-100 flex flex-col items-center text-center z-10 overflow-hidden">
+                        <span class="font-cursive text-3xl sm:text-4xl text-[#9E0B0F] font-bold mt-1">To My Beautiful Wife, ❤️</span>
+                        <span class="text-[#9E0B0F] text-xs sm:text-sm font-medium mt-1 mb-3">Happy Anniversary, my love! ❤️</span>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed max-w-xs font-serif line-clamp-4">
+                            Every day with you feels like a blessing, and every year with you makes me fall in love all over again. You are not just my wife; you are my happiness, my peace, my strength, and the most beautiful part of my life.
+                        </p>
+                    </div>
+
+                    <div id="floating-balloons" class="absolute -top-10 -right-4 z-30 opacity-0 transition-all duration-700 transform translate-y-4 pointer-events-none">
+                        <svg width="110" height="110" viewBox="0 0 120 120">
+                            <g transform="translate(45, 0)"><path d="M 30 10 C 15 -10, -5 15, 30 50 C 65 15, 45 -10, 30 10 Z" fill="#C21833" /></g>
+                            <g transform="translate(15, 25)"><path d="M 25 8 C 12 -8, -4 12, 25 40 C 54 12, 38 -8, 25 8 Z" fill="#E85D75" /></g>
+                            <g transform="translate(58, 40)"><path d="M 18 6 C 9 -6, -3 9, 18 30 C 39 9, 27 -6, 18 6 Z" fill="#F48C9F" /></g>
+                        </svg>
+                    </div>
+
+                    <div class="absolute inset-0 z-20 pointer-events-none">
+                        <div class="absolute inset-0 bg-[#A60D12]" style="clip-path: polygon(0 0, 50% 50%, 0 100%);"></div>
+                        <div class="absolute inset-0 bg-[#A60D12]" style="clip-path: polygon(100% 0, 100% 100%, 50% 50%);"></div>
+                        <div class="absolute inset-0 bg-[#B80F15]" style="clip-path: polygon(0 100%, 100% 100%, 50% 45%);"></div>
+                    </div>
+
+                    <div id="envelope-flap" class="envelope-flap absolute inset-0 z-20 pointer-events-none">
+                        <div class="w-full h-full bg-[#9E0B0F] rounded-t-2xl" style="clip-path: polygon(0 0, 100% 0, 50% 55%);"></div>
+                    </div>
+
+                    <div id="wax-seal" class="absolute top-[48%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 transition-all duration-300 hover:scale-110 active:scale-95 drop-shadow-lg">
+                        <svg width="68" height="68" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="42" fill="#E6AE62" stroke="#B87D3B" stroke-width="3" />
+                            <path d="M 50 48 C 38 35, 28 52, 48 53 Z" fill="#DF9F4F" />
+                            <path d="M 50 48 C 62 35, 72 52, 52 53 Z" fill="#DF9F4F" />
+                        </svg>
+                    </div>
+                </div>
+
+                <p id="envelope-instruction" class="text-[#900000] text-base sm:text-xl font-normal italic tracking-wide mt-4 text-center">
+                    (tap on the envelope to open)
+                </p>
+            </div>
+
+            <!-- STEP 3: FULL LETTER SCREEN -->
+            <div id="full-letter-stage" class="w-full flex-col items-center justify-between hidden my-auto py-2">
+                <div class="relative w-full max-w-lg bg-[#FDE8ED] p-4 sm:p-8 rounded-3xl overflow-hidden flex flex-col items-center">
+                    <div class="relative z-10 bg-[#FAF7F2] border border-stone-200/80 rounded-xl p-6 sm:p-10 shadow-2xl max-w-md w-full text-center my-4 font-serif text-slate-800 leading-relaxed space-y-4">
+                        <div class="space-y-1">
+                            <h3 class="font-cursive text-4xl sm:text-5xl text-[#9E0B0F] font-bold">To My Beautiful Wife, ❤️</h3>
+                            <p class="text-[#9E0B0F] text-xs sm:text-sm font-semibold tracking-wider uppercase">09/12/2023</p>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed pt-2">
+                            Every day with you feels like a blessing, and every year with you makes me fall in love all over again. You are not just my wife; you are my happiness, my peace, my strength, and the most beautiful part of my life.
+                        </p>
+                        <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                            Thank you for loving me, understanding me, and standing beside me through every moment. If I had to live this life a thousand times, I would still choose you every single time.
+                        </p>
+                        <div class="pt-3 space-y-1">
+                            <p class="text-sm sm:text-base text-[#9E0B0F] font-bold">Happy Anniversary, my love! ❤️</p>
+                            <p class="text-xs sm:text-sm text-slate-600 font-medium tracking-wide">09/12/2023</p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="resetEnvelopeSequence()" class="relative z-10 mt-4 px-10 py-3 bg-[#9E0B0F] text-white font-bold text-sm sm:text-base rounded-full shadow-xl hover:bg-[#800508] active:scale-95 transition tracking-widest uppercase">
+                        BACK
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL 2: CAMERA / STACKED SWIPEABLE POLAROID DECK (WITH FADE/ZOOM + SECTION-ONLY MUSIC) -->
+    <div id="modal-camera" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-2 sm:p-6">
+        <div class="modal-card bg-[#9E0B0F] rounded-3xl px-3 py-6 sm:p-10 w-full max-w-4xl min-h-[86vh] max-h-[96vh] overflow-y-auto overflow-x-hidden shadow-2xl relative flex flex-col justify-between items-center border-4 border-white/20">
+
+            <button type="button" aria-label="Close modal" onclick="closeModal('modal-camera')" class="absolute top-3 right-3 sm:top-4 sm:right-4 text-white hover:bg-white/20 w-9 h-9 rounded-full flex items-center justify-center transition z-50">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+
+            <div id="moments-title" class="moments-header text-center pt-1 sm:pt-2 relative flex flex-col items-center">
+                <h2 class="font-cursive text-5xl sm:text-7xl text-white font-bold tracking-wide leading-tight drop-shadow-md">
+                    Our Anniversary Memories
+                </h2>
+
+                <!-- Gallery Background Music Toggle (Matches Reference Pill) -->
+                <button type="button" id="gallery-music-btn" onclick="toggleGalleryMusic()" class="mt-2 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/95 hover:bg-white text-[#9E0B0F] font-semibold text-xs sm:text-sm shadow-md transition active:scale-95">
+                    <i id="gallery-music-icon" class="fas fa-volume-up"></i>
+                    <span id="gallery-music-label">Music: On</span>
+                </button>
+
+                <div id="moments-hearts" class="moments-header hidden sm:block absolute -top-2 -right-14 w-14 h-14 pointer-events-none">
+                    <svg viewBox="0 0 100 100" class="w-full h-full stroke-white fill-none stroke-[3]">
+                        <path d="M 40 25 C 35 15, 20 15, 20 25 C 20 35, 40 45, 40 45 C 40 45, 60 35, 60 25 Z" transform="rotate(-15 40 25) scale(0.8)"/>
+                        <path d="M 75 45 C 71 37, 60 37, 60 45 C 60 53, 75 61, 75 61 Z" transform="rotate(15 75 45) scale(0.7)"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Stacked Polaroid Deck (Matches Reference Frame Size & Proportions) -->
+            <div class="w-full flex flex-col items-center justify-center my-auto py-4">
+                <div class="relative w-full flex items-center justify-center">
+                    <div id="polaroid-stack" class="polaroid-stack-stage">
+                        <div class="polaroid-card" data-index="0" data-img="https://user48699.na.imgto.link/public/20261208/7f430c011403d0bcddb1d91a-1000247107.avif" data-caption="Forever & Always ❤️">
+                            <div class="polaroid-photo-slot">
+                                <img loading="lazy" decoding="async" class="polaroid-blur-bg" src="https://user48699.na.imgto.link/public/20261208/7f430c011403d0bcddb1d91a-1000247107.avif" alt="" aria-hidden="true">
+                                <img loading="lazy" decoding="async" class="polaroid-main-img" src="https://user48699.na.imgto.link/public/20261208/7f430c011403d0bcddb1d91a-1000247107.avif" alt="Anniversary Moment 1">
+                            </div>
+                            <div class="polaroid-caption-area">
+                                <p class="font-cursive text-2xl sm:text-3xl text-[#9E0B0F] font-bold leading-none truncate max-w-full">Forever &amp; Always ❤️</p>
+                            </div>
+                        </div>
+
+                        <div class="polaroid-card" data-index="1" data-img="https://user48699.na.imgto.link/public/20261208/b383ee41051c2a55fc3124ae-1000247115.avif" data-caption="My Happiness & Peace">
+                            <div class="polaroid-photo-slot">
+                                <img loading="lazy" decoding="async" class="polaroid-blur-bg" src="https://user48699.na.imgto.link/public/20261208/b383ee41051c2a55fc3124ae-1000247115.avif" alt="" aria-hidden="true">
+                                <img loading="lazy" decoding="async" class="polaroid-main-img" src="https://user48699.na.imgto.link/public/20261208/b383ee41051c2a55fc3124ae-1000247115.avif" alt="Anniversary Moment 2">
+                            </div>
+                            <div class="polaroid-caption-area">
+                                <p class="font-cursive text-2xl sm:text-3xl text-[#9E0B0F] font-bold leading-none truncate max-w-full">My Happiness &amp; Peace</p>
+                            </div>
+                        </div>
+
+                        <div class="polaroid-card" data-index="2" data-img="https://user48699.na.imgto.link/public/20261208/cf7320fd8737fbee59bbf72c-1000247117.avif" data-caption="My Beautiful Wife">
+                            <div class="polaroid-photo-slot">
+                                <img loading="lazy" decoding="async" class="polaroid-blur-bg" src="https://user48699.na.imgto.link/public/20261208/cf7320fd8737fbee59bbf72c-1000247117.avif" alt="" aria-hidden="true">
+                                <img loading="lazy" decoding="async" class="polaroid-main-img" src="https://user48699.na.imgto.link/public/20261208/cf7320fd8737fbee59bbf72c-1000247117.avif" alt="Anniversary Moment 3">
+                            </div>
+                            <div class="polaroid-caption-area">
+                                <p class="font-cursive text-2xl sm:text-3xl text-[#9E0B0F] font-bold leading-none truncate max-w-full">My Beautiful Wife</p>
+                            </div>
+                        </div>
+
+                        <div class="polaroid-card" data-index="3" data-img="https://user48699.na.imgto.link/public/20261208/0964e312b4a3aa7e34d25399-1000247116.avif" data-caption="Every Moment With You">
+                            <div class="polaroid-photo-slot">
+                                <img loading="lazy" decoding="async" class="polaroid-blur-bg" src="https://user48699.na.imgto.link/public/20261208/0964e312b4a3aa7e34d25399-1000247116.avif" alt="" aria-hidden="true">
+                                <img loading="lazy" decoding="async" class="polaroid-main-img" src="https://user48699.na.imgto.link/public/20261208/0964e312b4a3aa7e34d25399-1000247116.avif" alt="Anniversary Moment 4">
+                            </div>
+                            <div class="polaroid-caption-area">
+                                <p class="font-cursive text-2xl sm:text-3xl text-[#9E0B0F] font-bold leading-none truncate max-w-full">Every Moment With You</p>
+                            </div>
+                        </div>
+
+                        <div class="polaroid-card" data-index="4" data-img="https://user48699.na.imgto.link/public/20261208/ccbc61927fdcbdf8c0f74ed2-1000247121.avif" data-caption="Happy Anniversary! ❤️">
+                            <div class="polaroid-photo-slot">
+                                <img loading="lazy" decoding="async" class="polaroid-blur-bg" src="https://user48699.na.imgto.link/public/20261208/ccbc61927fdcbdf8c0f74ed2-1000247121.avif" alt="" aria-hidden="true">
+                                <img loading="lazy" decoding="async" class="polaroid-main-img" src="https://user48699.na.imgto.link/public/20261208/ccbc61927fdcbdf8c0f74ed2-1000247121.avif" alt="Anniversary Moment 5">
+                            </div>
+                            <div class="polaroid-caption-area">
+                                <p class="font-cursive text-2xl sm:text-3xl text-[#9E0B0F] font-bold leading-none truncate max-w-full">Happy Anniversary! ❤️</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Row Matching Reference (<  1 / 5  >) -->
+                <div class="flex flex-col items-center mt-5 gap-2">
+                    <div class="flex items-center gap-4">
+                        <button type="button" aria-label="Previous photo" onclick="swipeDeck('left')" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition active:scale-90 border border-white/25">
+                            <i class="fas fa-chevron-left text-sm"></i>
+                        </button>
+
+                        <span id="polaroid-counter" class="px-5 py-1.5 rounded-full bg-white/95 text-[#9E0B0F] font-semibold text-sm tracking-widest shadow">
+                            1 / 5
+                        </span>
+
+                        <button type="button" aria-label="Next photo" onclick="swipeDeck('right')" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition active:scale-90 border border-white/25">
+                            <i class="fas fa-chevron-right text-sm"></i>
+                        </button>
+                    </div>
+                    <p class="text-white/80 text-xs sm:text-sm italic tracking-wide mt-1">
+                        (swipe a photo to sweep to the next • tap to zoom)
+                    </p>
+                </div>
+            </div>
+
+            <button type="button" id="moments-back-btn" onclick="closeModal('modal-camera')" class="moments-back-btn px-10 py-3 bg-[#FFF5F2] text-[#800000] font-bold text-sm sm:text-base rounded-full shadow-lg hover:bg-white active:scale-95 transition tracking-widest uppercase mb-1">
+                BACK
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 3: RADIO / VIDEO SURPRISE -->
+    <div id="modal-radio" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 sm:p-6">
+        <div class="modal-card bg-[#9E0B0F] rounded-3xl p-5 sm:p-9 w-full max-w-5xl min-h-[82vh] max-h-[95vh] overflow-y-auto shadow-2xl relative flex flex-col justify-between items-center border-4 border-white/20">
+
+            <button type="button" aria-label="Close modal" onclick="closeModal('modal-radio')" class="absolute top-4 right-4 text-white hover:bg-white/20 w-9 h-9 rounded-full flex items-center justify-center transition z-50">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+
+            <div id="music-title" class="music-header text-center pt-1 sm:pt-2 max-w-2xl">
+                <h2 class="font-cursive text-4xl sm:text-6xl text-white font-bold tracking-wide leading-tight drop-shadow-md">
+                    Our Anniversary Song — Every Time I Hear It, I Think of You!
+                </h2>
+            </div>
+
+            <div id="music-video-container" class="music-video-box relative w-full max-w-3xl aspect-video my-auto rounded-xl shadow-2xl bg-black/50 p-2 sm:p-3 border-2 border-white/20 flex flex-col items-center">
+
+                <div class="xoxo-stamp absolute -top-5 -left-4 sm:-top-6 sm:-left-6 z-20 px-4 py-1.5 sm:px-6 sm:py-2 rounded-sm transform -rotate-12 select-none">
+                    <span class="font-bold text-white text-base sm:text-xl tracking-widest font-sans drop-shadow-sm">XOXO</span>
+                </div>
+
+                <!-- Video element is dynamically mounted ONLY while this section is open -->
+                <div id="video-player-mount" class="relative w-full h-full rounded-lg overflow-hidden bg-black shadow-inner flex items-center justify-center">
+                    <button type="button" aria-label="Play video surprise" id="video-thumbnail-overlay" onclick="startCustomVideo()" class="absolute inset-0 bg-gradient-to-br from-rose-950/95 via-black/85 to-rose-900/95 cursor-pointer flex flex-col items-center justify-center gap-3 group transition-opacity duration-300 z-10">
+                        <span class="relative z-20 w-16 h-16 sm:w-20 sm:h-20 bg-[#C22B48] text-white rounded-2xl flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform border-2 border-white/30">
+                            <i class="fas fa-play text-2xl sm:text-3xl ml-1"></i>
+                        </span>
+                        <span class="font-cursive text-2xl sm:text-3xl text-white/95 tracking-wide">
+                            Tap to play your anniversary surprise
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" id="music-back-btn" onclick="closeModal('modal-radio')" class="music-back-btn mt-4 px-10 py-3 bg-[#FFF5F2] text-[#800000] font-bold text-sm sm:text-base rounded-full shadow-lg hover:bg-white active:scale-95 transition tracking-widest uppercase mb-1">
+                BACK
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 4: KEY / ANNIVERSARY FLOW -->
+    <div id="modal-key" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 sm:p-6">
+        <div class="modal-card bg-[#FDEBF0] rounded-3xl p-6 sm:p-10 w-full max-w-2xl min-h-[75vh] max-h-[95vh] overflow-y-auto shadow-2xl relative flex flex-col justify-between items-center border-4 border-white/80">
+
+            <button type="button" aria-label="Close modal" onclick="closeModal('modal-key'); setTimeout(resetAnniversaryFlow, 250);" class="absolute top-4 right-4 text-[#9E0B0F] hover:bg-rose-200/50 w-9 h-9 rounded-full flex items-center justify-center transition z-50">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+
+            <!-- STEP 4A: QUESTION NOTE WITH YES / EVASIVE NO BUTTONS -->
+            <div id="val-step-1" class="w-full my-auto flex flex-col items-center relative">
+                <div class="binder-paper relative w-full max-w-md p-8 sm:p-12 rounded-xl text-center my-6 border border-stone-200/70">
+                    <div class="absolute -top-4 left-10 w-4 h-10 border-2 border-emerald-600 rounded-full bg-emerald-100 opacity-90 transform -rotate-12"></div>
+                    <div class="absolute -top-4 right-10 w-4 h-10 border-2 border-pink-400 rounded-full bg-pink-100 opacity-90 transform rotate-12"></div>
+
+                    <h2 class="font-cursive text-5xl sm:text-6xl text-[#9E0B0F] font-bold tracking-wide leading-tight">
+                        Will you celebrate many more anniversaries with me?
+                    </h2>
+
+                    <div class="absolute bottom-3 right-4 flex space-x-1">
+                        <i class="fas fa-heart text-rose-500 text-lg transform rotate-12"></i>
+                        <i class="fas fa-heart text-rose-400 text-sm transform -rotate-12"></i>
+                    </div>
+                </div>
+
+                <div id="val-btn-container" class="relative w-full max-w-md flex justify-center items-center gap-6 mt-4 min-h-[70px]">
+                    <button type="button" onclick="handleAnniversaryYes()" class="px-8 py-3 bg-[#9E0B0F] text-white font-bold text-lg rounded-full shadow-lg hover:bg-[#800508] active:scale-95 transition tracking-wider uppercase z-20">
+                        YES
+                    </button>
+
+                    <button type="button" id="no-btn" onmouseenter="dodgeNoButton()" onclick="dodgeNoButton()" class="px-8 py-3 bg-[#800005] text-white font-bold text-lg rounded-full shadow-lg transition tracking-wider uppercase flex items-center gap-1 z-10">
+                        <span>NO</span>
+                        <i class="fas fa-heart text-xs opacity-80"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STEP 4B: THAT'S MY WIFE & CUDDLING CATS -->
+            <div id="val-step-2" class="w-full my-auto flex-col items-center text-center hidden">
+                <h2 class="font-cursive text-6xl sm:text-7xl text-[#9E0B0F] font-bold tracking-wide mb-4">
+                    That's my beautiful wife!
+                </h2>
+
+                <div class="w-48 h-48 sm:w-60 sm:h-60 my-2 relative">
+                    <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md">
+                        <g transform="translate(0,0)">
+                            <path d="M 90 25 C 85 15, 75 15, 75 25 C 75 35, 90 45, 90 45 C 90 45, 105 35, 105 25 C 105 15, 95 15, 90 25 Z" fill="#FF4D6D"/>
+                            <path d="M 120 35 C 117 28, 110 28, 110 35 C 110 42, 120 48, 120 48 C 120 48, 130 42, 130 35 C 130 28, 123 28, 120 35 Z" fill="#FF758F"/>
+
+                            <ellipse cx="75" cy="130" rx="30" ry="40" fill="#FFF8F5" stroke="#4A2E2B" stroke-width="2.5"/>
+                            <polygon points="55,95 65,70 80,90" fill="#FFF8F5" stroke="#4A2E2B" stroke-width="2.5"/>
+                            <polygon points="58,93 65,75 75,90" fill="#FFB3C1"/>
+                            <ellipse cx="65" cy="115" rx="3" ry="4" fill="#4A2E2B"/>
+                            <path d="M 68 122 Q 72 125 76 122" stroke="#4A2E2B" stroke-width="2" fill="none"/>
+
+                            <ellipse cx="125" cy="130" rx="30" ry="40" fill="#FFF8F5" stroke="#4A2E2B" stroke-width="2.5"/>
+                            <polygon points="120,90 135,70 145,95" fill="#FFF8F5" stroke="#4A2E2B" stroke-width="2.5"/>
+                            <polygon points="125,90 135,75 142,93" fill="#FFB3C1"/>
+                            <ellipse cx="135" cy="115" rx="3" ry="4" fill="#4A2E2B"/>
+                            <path d="M 124 122 Q 128 125 132 122" stroke="#4A2E2B" stroke-width="2" fill="none"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <p class="text-[#9E0B0F] text-lg sm:text-xl font-medium tracking-wide mt-2">
+                    I knew you would say YES!
+                </p>
+
+                <button type="button" onclick="goToAnniversaryStep3()" class="mt-6 px-10 py-3 bg-[#9E0B0F] text-white font-bold text-base rounded-full shadow-lg hover:bg-[#800508] active:scale-95 transition tracking-widest uppercase">
+                    NEXT
+                </button>
+            </div>
+
+            <!-- STEP 4C: HAPPY ANNIVERSARY NOTE -->
+            <div id="val-step-3" class="w-full my-auto flex-col items-center text-center hidden">
+                <div class="binder-paper relative w-full max-w-md p-8 sm:p-10 rounded-xl text-center my-4 border border-stone-200/70 transform rotate-1">
+                    <div class="absolute -top-4 left-6 w-5 h-10 border-2 border-rose-500 rounded-full bg-rose-100 opacity-90"></div>
+
+                    <h3 class="font-cursive text-4xl sm:text-5xl text-[#9E0B0F] font-bold mb-4">
+                        Happy Anniversary, My Love!
+                    </h3>
+
+                    <p class="text-slate-700 text-sm sm:text-base leading-relaxed font-serif">
+                        Since 09/12/2023, every moment with you has been my greatest blessing. Here's to forever together!
+                    </p>
+
+                    <p class="font-cursive text-2xl text-[#9E0B0F] font-bold mt-4">
+                        — Forever Yours ❤️
+                    </p>
+
+                    <div class="absolute bottom-3 right-4 flex space-x-1">
+                        <i class="fas fa-heart text-rose-500 text-sm"></i>
+                        <i class="fas fa-heart text-rose-400 text-xs"></i>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeModal('modal-key'); setTimeout(resetAnniversaryFlow, 250);" class="px-10 py-3 bg-[#FFF5F2] text-[#800000] font-bold text-sm sm:text-base rounded-full shadow-lg hover:bg-white active:scale-95 transition tracking-widest uppercase mb-2">
+                BACK
+            </button>
+
+        </div>
+    </div>
+
+    <!-- POLAROID LIGHTBOX PREVIEW (SQUARE + WIDER) -->
+    <div id="polaroid-lightbox" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 opacity-0 visibility-hidden pointer-events-none transition-opacity duration-200" onclick="closeLightbox()">
+        <div class="relative bg-gradient-to-b from-white to-[#FAF8F5] p-5 pb-8 rounded-sm max-w-lg w-full shadow-2xl text-center transform scale-95 transition-transform duration-200 border border-white" onclick="event.stopPropagation()">
+            <button type="button" aria-label="Close photo preview" onclick="closeLightbox()" class="absolute top-2 right-2 text-stone-500 hover:text-black p-2 z-10">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+            <div class="polaroid-photo-slot w-full mb-4">
+                <img id="lightbox-img" src="" alt="Enlarged Polaroid photo" class="w-full h-full object-cover">
+            </div>
+            <p id="lightbox-caption" class="font-cursive text-3xl sm:text-4xl text-[#9E0B0F] font-bold"></p>
+        </div>
+    </div>
+
+    <!-- MAIN INTERACTIVE SCRIPTS -->
+    <script>
+        const SURPRISE_VIDEO_URL = 'https://videotourl.com/videos/1796453996330-2a143f50-f112-44e5-9552-05a37293ade6.mp4';
+        const LETTER_AUDIO_URL = 'https://www.image2url.com/r2/default/audio/1796458557697-4c23b6fe-5b56-4340-8ca9-f6f1bc8cb31d.mp3';
+        const GALLERY_AUDIO_URL = 'https://www.image2url.com/r2/default/audio/1796462758063-77825083-1ad7-4a9f-a676-e5ce5575bdbc.mp3';
+        const ALL_MODAL_IDS = ['modal-letter', 'modal-camera', 'modal-radio', 'modal-key'];
+        let activeModalId = null;
+        let lastOpenTimestamp = 0;
+        let letterAudioEl = null;
+        let letterMusicMuted = false;
+        let galleryAudioEl = null;
+        let galleryMusicMuted = false;
+
+        /* Lightweight Background Canvas Hearts (throttled & paused when modal open) */
+        const canvas = document.getElementById('heart-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        let isCanvasPaused = false;
+
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }, 150);
+        });
+
+        class FloatingHeart {
+            constructor() { this.reset(true); }
+            reset(initial = false) {
+                this.x = Math.random() * width;
+                this.y = initial ? Math.random() * height : height + 20;
+                this.size = Math.random() * 11 + 9;
+                this.speedY = Math.random() * 1.0 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.opacity = Math.random() * 0.32 + 0.18;
+                this.color = Math.random() > 0.5 ? '#E86B85' : '#C22B48';
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                if (this.y < -30) this.reset(false);
+            }
+            draw() {
+                ctx.globalAlpha = this.opacity;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                const d = this.size;
+                ctx.moveTo(this.x, this.y);
+                ctx.bezierCurveTo(this.x - d / 2, this.y - d / 2, this.x - d, this.y + d / 3, this.x, this.y + d);
+                ctx.bezierCurveTo(this.x + d, this.y + d / 3, this.x + d / 2, this.y - d / 2, this.x, this.y);
+                ctx.fill();
+            }
+        }
+        const heartCount = window.innerWidth < 640 ? 10 : 14;
+        const hearts = Array.from({ length: heartCount }, () => new FloatingHeart());
+
+        let lastFrameTime = 0;
+        function animateCanvas(timestamp) {
+            requestAnimationFrame(animateCanvas);
+            if (isCanvasPaused || document.hidden) return;
+            if (timestamp - lastFrameTime < 40) return;
+            lastFrameTime = timestamp;
+
+            ctx.clearRect(0, 0, width, height);
+            for (let i = 0; i < hearts.length; i++) {
+                hearts[i].update();
+                hearts[i].draw();
+            }
+            ctx.globalAlpha = 1;
+        }
+        requestAnimationFrame(animateCanvas);
+
+        function safeConfetti(options) {
+            if (typeof confetti !== 'function') return;
+            requestAnimationFrame(() => {
+                try {
+                    confetti(Object.assign({ disableForReducedMotion: true }, options));
+                } catch (_) {}
+            });
+        }
+
+        /* Reliable Card Tap / Click Binding */
+        document.querySelectorAll('[data-open-modal]').forEach((cardBtn) => {
+            const targetId = cardBtn.getAttribute('data-open-modal');
+            cardBtn.addEventListener('pointerup', (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                openModal(targetId);
+            });
+            cardBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                openModal(targetId);
+            });
+        });
+
+        /* Option 1: Single-Tap Envelope Sequence */
+        let envelopeOpening = false;
+        let envelopeTimers = [];
+
+        function clearEnvelopeTimers() {
+            envelopeTimers.forEach(clearTimeout);
+            envelopeTimers = [];
+        }
+
+        function handleEnvelopeClick() {
+            if (envelopeOpening) return;
+            envelopeOpening = true;
+            clearEnvelopeTimers();
+
+            document.getElementById('envelope-flap').classList.add('open');
+            document.getElementById('envelope-instruction').innerText = "Opening your letter...";
+
+            envelopeTimers.push(setTimeout(() => {
+                document.getElementById('envelope-letter-sheet').classList.add('slide-up');
+                const balloons = document.getElementById('floating-balloons');
+                balloons.classList.remove('opacity-0', 'translate-y-4');
+                balloons.classList.add('opacity-100', 'translate-y-0');
+                const seal = document.getElementById('wax-seal');
+                seal.style.opacity = '0';
+                seal.style.pointerEvents = 'none';
+            }, 220));
+
+            envelopeTimers.push(setTimeout(() => {
+                document.getElementById('envelope-stage').classList.add('hidden');
+                const fullStage = document.getElementById('full-letter-stage');
+                fullStage.classList.remove('hidden');
+                fullStage.classList.add('flex');
+                safeConfetti({ particleCount: 45, spread: 70, origin: { y: 0.6 } });
+            }, 950));
+        }
+
+        function resetEnvelopeSequence() {
+            clearEnvelopeTimers();
+            envelopeOpening = false;
+            const fullStage = document.getElementById('full-letter-stage');
+            fullStage.classList.add('hidden');
+            fullStage.classList.remove('flex');
+            document.getElementById('envelope-stage').classList.remove('hidden');
+            document.getElementById('envelope-flap').classList.remove('open');
+            document.getElementById('envelope-letter-sheet').classList.remove('slide-up');
+            const balloons = document.getElementById('floating-balloons');
+            balloons.classList.add('opacity-0', 'translate-y-4');
+            balloons.classList.remove('opacity-100', 'translate-y-0');
+            const seal = document.getElementById('wax-seal');
+            seal.style.opacity = '1';
+            seal.style.pointerEvents = 'auto';
+            document.getElementById('envelope-instruction').innerText = "(tap on the envelope to open)";
+        }
+
+        function closeEnvelopeModal() {
+            closeModal('modal-letter');
+            setTimeout(resetEnvelopeSequence, 250);
+        }
+
+        /* Option 2: Stacked Polaroid Deck (Fade/Zoom Photo Animation + Gallery-Only Audio) */
+        let activeCardIndex = 0;
+        let isDraggingCard = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragCurrentX = 0;
+        let dragCurrentY = 0;
+        let didDragMove = false;
+        let isAnimatingSwipe = false;
+
+        const stackTransforms = [
+            { x: 0, y: 0, rot: -1.4, scale: 1, z: 50, opacity: 1 },
+            { x: 9, y: 5, rot: 1.6, scale: 0.985, z: 40, opacity: 0.97 },
+            { x: -8, y: 9, rot: -1.8, scale: 0.97, z: 30, opacity: 0.94 },
+            { x: 5, y: 12, rot: 1.2, scale: 0.955, z: 20, opacity: 0.9 },
+            { x: -4, y: 15, rot: -1.0, scale: 0.94, z: 10, opacity: 0.86 }
+        ];
+
+        function triggerPhotoFadeZoom(card) {
+            if (!card) return;
+            const mainImg = card.querySelector('.polaroid-photo-slot .polaroid-main-img');
+            const blurBg = card.querySelector('.polaroid-photo-slot .polaroid-blur-bg');
+            if (mainImg) {
+                mainImg.classList.remove('photo-reveal-anim');
+                void mainImg.offsetWidth;
+                mainImg.classList.add('photo-reveal-anim');
+            }
+            if (blurBg) {
+                blurBg.classList.remove('blur-settle-anim');
+                void blurBg.offsetWidth;
+                blurBg.classList.add('blur-settle-anim');
+            }
+        }
+
+        function renderPolaroidStack(initialFan = false, animateActivePhoto = false) {
+            const cards = Array.from(document.querySelectorAll('#polaroid-stack .polaroid-card'));
+            const counterEl = document.getElementById('polaroid-counter');
+            const total = cards.length;
+
+            cards.forEach((card, idx) => {
+                const pos = (idx - activeCardIndex + total) % total;
+                const style = stackTransforms[pos] || stackTransforms[stackTransforms.length - 1];
+                card.style.zIndex = style.z;
+                card.style.pointerEvents = pos === 0 ? 'auto' : 'none';
+
+                if (pos === 0) {
+                    card.classList.add('is-active-photo');
+                    if (animateActivePhoto || initialFan) {
+                        triggerPhotoFadeZoom(card);
+                    }
+                } else {
+                    card.classList.remove('is-active-photo');
+                    const mainImg = card.querySelector('.polaroid-photo-slot .polaroid-main-img');
+                    const blurBg = card.querySelector('.polaroid-photo-slot .polaroid-blur-bg');
+                    if (mainImg) mainImg.classList.remove('photo-reveal-anim');
+                    if (blurBg) blurBg.classList.remove('blur-settle-anim');
+                }
+
+                if (initialFan) {
+                    card.classList.add('no-transition');
+                    card.style.opacity = '0';
+                    card.style.transform = 'translate3d(0px, 24px, 0px) rotate(0deg) scale(0.95)';
+                    requestAnimationFrame(() => {
+                        card.classList.remove('no-transition');
+                        card.style.opacity = style.opacity;
+                        card.style.transform = `translate3d(${style.x}px, ${style.y}px, 0px) rotate(${style.rot}deg) scale(${style.scale})`;
+                    });
+                } else {
+                    card.style.opacity = style.opacity;
+                    card.style.transform = `translate3d(${style.x}px, ${style.y}px, 0px) rotate(${style.rot}deg) scale(${style.scale})`;
+                }
+            });
+
+            if (counterEl) {
+                counterEl.textContent = `${activeCardIndex + 1} / ${total}`;
+            }
+        }
+
+        function swipeDeck(direction = 'left') {
+            if (isAnimatingSwipe) return;
+            const cards = Array.from(document.querySelectorAll('#polaroid-stack .polaroid-card'));
+            const total = cards.length;
+            isAnimatingSwipe = true;
+
+            if (direction === 'left') {
+                const topCard = cards[activeCardIndex];
+                if (!topCard) { isAnimatingSwipe = false; return; }
+
+                topCard.style.zIndex = 60;
+                topCard.style.transform = 'translate3d(-380px, 18px, 0px) rotate(-14deg) scale(0.94)';
+                topCard.style.opacity = '0';
+
+                setTimeout(() => {
+                    activeCardIndex = (activeCardIndex + 1) % total;
+                    topCard.classList.add('no-transition');
+                    renderPolaroidStack(false, true);
+                    requestAnimationFrame(() => {
+                        topCard.classList.remove('no-transition');
+                        isAnimatingSwipe = false;
+                    });
+                }, 260);
+            } else {
+                const prevIndex = (activeCardIndex - 1 + total) % total;
+                const incomingCard = cards[prevIndex];
+                if (!incomingCard) { isAnimatingSwipe = false; return; }
+
+                incomingCard.classList.add('no-transition');
+                incomingCard.style.zIndex = 65;
+                incomingCard.style.opacity = '0';
+                incomingCard.style.transform = 'translate3d(380px, 18px, 0px) rotate(14deg) scale(0.96)';
+
+                requestAnimationFrame(() => {
+                    incomingCard.classList.remove('no-transition');
+                    activeCardIndex = prevIndex;
+                    renderPolaroidStack(false, true);
+                    incomingCard.style.zIndex = 65;
+
+                    setTimeout(() => {
+                        renderPolaroidStack(false, false);
+                        isAnimatingSwipe = false;
+                    }, 300);
+                });
+            }
+        }
+
+        (function initPolaroidSwipe() {
+            const stackEl = document.getElementById('polaroid-stack');
+            if (!stackEl) return;
+
+            stackEl.addEventListener('pointerdown', (e) => {
+                if (isAnimatingSwipe) return;
+                const topCard = e.target.closest('.polaroid-card');
+                if (!topCard || Number(topCard.dataset.index) !== activeCardIndex) return;
+
+                isDraggingCard = true;
+                didDragMove = false;
+                dragStartX = e.clientX;
+                dragStartY = e.clientY;
+                dragCurrentX = 0;
+                dragCurrentY = 0;
+                topCard.classList.add('dragging');
+                try { topCard.setPointerCapture(e.pointerId); } catch (_) {}
+            });
+
+            stackEl.addEventListener('pointermove', (e) => {
+                if (!isDraggingCard) return;
+                const cards = Array.from(document.querySelectorAll('#polaroid-stack .polaroid-card'));
+                const topCard = cards[activeCardIndex];
+                if (!topCard) return;
+
+                dragCurrentX = e.clientX - dragStartX;
+                dragCurrentY = e.clientY - dragStartY;
+                if (Math.abs(dragCurrentX) > 6 || Math.abs(dragCurrentY) > 6) {
+                    didDragMove = true;
+                }
+
+                const tilt = -1.4 + dragCurrentX * 0.04;
+                topCard.style.transform = `translate3d(${dragCurrentX}px, ${dragCurrentY * 0.3}px, 0px) rotate(${tilt.toFixed(2)}deg) scale(1.01)`;
+            });
+
+            function finishPointerDrag(e) {
+                if (!isDraggingCard) return;
+                isDraggingCard = false;
+
+                const cards = Array.from(document.querySelectorAll('#polaroid-stack .polaroid-card'));
+                const topCard = cards[activeCardIndex];
+                if (!topCard) return;
+
+                topCard.classList.remove('dragging');
+                try {
+                    if (topCard.hasPointerCapture && topCard.hasPointerCapture(e.pointerId)) {
+                        topCard.releasePointerCapture(e.pointerId);
+                    }
+                } catch (_) {}
+
+                if (!didDragMove) {
+                    renderPolaroidStack(false, false);
+                    openLightbox(topCard.dataset.img, topCard.dataset.caption);
+                    return;
+                }
+
+                if (dragCurrentX < -65) {
+                    swipeDeck('left');
+                } else if (dragCurrentX > 65) {
+                    const total = cards.length;
+                    isAnimatingSwipe = true;
+                    topCard.style.zIndex = 60;
+                    topCard.style.transform = 'translate3d(380px, 18px, 0px) rotate(14deg) scale(0.94)';
+                    topCard.style.opacity = '0';
+
+                    setTimeout(() => {
+                        activeCardIndex = (activeCardIndex - 1 + total) % total;
+                        topCard.classList.add('no-transition');
+                        renderPolaroidStack(false, true);
+                        requestAnimationFrame(() => {
+                            topCard.classList.remove('no-transition');
+                            isAnimatingSwipe = false;
+                        });
+                    }, 260);
+                } else {
+                    renderPolaroidStack(false, false);
+                }
+            }
+
+            stackEl.addEventListener('pointerup', finishPointerDrag);
+            stackEl.addEventListener('pointercancel', finishPointerDrag);
+        })();
+
+        /* Letter Section-Only Background Audio */
+        function updateLetterMusicUI(isPlaying) {
+            const icon = document.getElementById('letter-music-icon');
+            const label = document.getElementById('letter-music-label');
+            if (!icon || !label) return;
+            if (isPlaying) {
+                icon.className = 'fas fa-volume-up';
+                label.textContent = 'Music: On';
+            } else {
+                icon.className = 'fas fa-volume-mute';
+                label.textContent = 'Music: Off';
+            }
+        }
+
+        function startLetterAudio() {
+            const letterModal = document.getElementById('modal-letter');
+            if (!letterModal || !letterModal.classList.contains('is-open') || activeModalId !== 'modal-letter') {
+                destroyAllMediaElements();
+                return;
+            }
+
+            destroyAllMediaElements();
+            letterMusicMuted = false;
+
+            const audio = document.createElement('audio');
+            audio.src = LETTER_AUDIO_URL;
+            audio.loop = true;
+            audio.preload = 'auto';
+            audio.volume = 0.7;
+
+            audio.addEventListener('play', () => {
+                if (!letterModal.classList.contains('is-open') || activeModalId !== 'modal-letter') {
+                    destroyAllMediaElements();
+                } else {
+                    updateLetterMusicUI(true);
+                }
+            });
+
+            letterAudioEl = audio;
+            updateLetterMusicUI(true);
+            audio.play().catch(() => {
+                updateLetterMusicUI(false);
+            });
+        }
+
+        function toggleLetterMusic() {
+            const letterModal = document.getElementById('modal-letter');
+            if (!letterModal || !letterModal.classList.contains('is-open') || activeModalId !== 'modal-letter') {
+                destroyAllMediaElements();
+                return;
+            }
+
+            if (!letterAudioEl) {
+                startLetterAudio();
+                return;
+            }
+
+            if (letterAudioEl.paused || letterMusicMuted) {
+                letterMusicMuted = false;
+                letterAudioEl.muted = false;
+                letterAudioEl.play().then(() => {
+                    updateLetterMusicUI(true);
+                }).catch(() => {
+                    updateLetterMusicUI(false);
+                });
+            } else {
+                letterMusicMuted = true;
+                letterAudioEl.pause();
+                updateLetterMusicUI(false);
+            }
+        }
+
+        /* Gallery Section-Only Background Audio */
+        function updateGalleryMusicUI(isPlaying) {
+            const icon = document.getElementById('gallery-music-icon');
+            const label = document.getElementById('gallery-music-label');
+            if (!icon || !label) return;
+            if (isPlaying) {
+                icon.className = 'fas fa-volume-up';
+                label.textContent = 'Music: On';
+            } else {
+                icon.className = 'fas fa-volume-mute';
+                label.textContent = 'Music: Off';
+            }
+        }
+
+        function startGalleryAudio() {
+            const cameraModal = document.getElementById('modal-camera');
+            if (!cameraModal || !cameraModal.classList.contains('is-open') || activeModalId !== 'modal-camera') {
+                destroyAllMediaElements();
+                return;
+            }
+
+            destroyAllMediaElements();
+            galleryMusicMuted = false;
+
+            const audio = document.createElement('audio');
+            audio.src = GALLERY_AUDIO_URL;
+            audio.loop = true;
+            audio.preload = 'auto';
+            audio.volume = 0.7;
+
+            audio.addEventListener('play', () => {
+                if (!cameraModal.classList.contains('is-open') || activeModalId !== 'modal-camera') {
+                    destroyAllMediaElements();
+                } else {
+                    updateGalleryMusicUI(true);
+                }
+            });
+
+            galleryAudioEl = audio;
+            updateGalleryMusicUI(true);
+            audio.play().catch(() => {
+                updateGalleryMusicUI(false);
+            });
+        }
+
+        function toggleGalleryMusic() {
+            const cameraModal = document.getElementById('modal-camera');
+            if (!cameraModal || !cameraModal.classList.contains('is-open')) {
+                destroyAllMediaElements();
+                return;
+            }
+
+            if (!galleryAudioEl) {
+                startGalleryAudio();
+                return;
+            }
+
+            if (galleryAudioEl.paused || galleryMusicMuted) {
+                galleryMusicMuted = false;
+                galleryAudioEl.muted = false;
+                galleryAudioEl.play().then(() => {
+                    updateGalleryMusicUI(true);
+                }).catch(() => {
+                    updateGalleryMusicUI(false);
+                });
+            } else {
+                galleryMusicMuted = true;
+                galleryAudioEl.pause();
+                updateGalleryMusicUI(false);
+            }
+        }
+
+        /* Option 4: Anniversary Decision Flow & Bounded Evasive Button */
+        let dodgeCount = 0;
+        function dodgeNoButton() {
+            const btn = document.getElementById('no-btn');
+            const maxX = window.innerWidth < 640 ? 75 : 130;
+            const maxY = window.innerWidth < 640 ? 45 : 70;
+            const x = (Math.random() - 0.5) * 2 * maxX;
+            const y = (Math.random() - 0.5) * 2 * maxY;
+            const scale = Math.max(0.75, 0.96 - dodgeCount * 0.04);
+            btn.style.transform = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) scale(${scale.toFixed(2)})`;
+            dodgeCount++;
+        }
+
+        function handleAnniversaryYes() {
+            safeConfetti({ particleCount: 65, spread: 80, origin: { y: 0.6 } });
+            document.getElementById('val-step-1').classList.add('hidden');
+            const step2 = document.getElementById('val-step-2');
+            step2.classList.remove('hidden');
+            step2.classList.add('flex');
+        }
+
+        function goToAnniversaryStep3() {
+            const step2 = document.getElementById('val-step-2');
+            step2.classList.add('hidden');
+            step2.classList.remove('flex');
+            const step3 = document.getElementById('val-step-3');
+            step3.classList.remove('hidden');
+            step3.classList.add('flex');
+        }
+
+        function resetAnniversaryFlow() {
+            dodgeCount = 0;
+            const btn = document.getElementById('no-btn');
+            if (btn) btn.style.transform = 'translate(0px, 0px) scale(1)';
+
+            document.getElementById('val-step-1').classList.remove('hidden');
+            const step2 = document.getElementById('val-step-2');
+            step2.classList.add('hidden');
+            step2.classList.remove('flex');
+            const step3 = document.getElementById('val-step-3');
+            step3.classList.add('hidden');
+            step3.classList.remove('flex');
+        }
+
+        /* Complete Media Teardown Outside Active Section */
+        function destroyAllMediaElements() {
+            if (letterAudioEl) {
+                try {
+                    letterAudioEl.pause();
+                    letterAudioEl.muted = true;
+                    letterAudioEl.volume = 0;
+                    letterAudioEl.removeAttribute('src');
+                    letterAudioEl.load();
+                } catch (_) {}
+                letterAudioEl = null;
+            }
+            if (galleryAudioEl) {
+                try {
+                    galleryAudioEl.pause();
+                    galleryAudioEl.muted = true;
+                    galleryAudioEl.volume = 0;
+                    galleryAudioEl.removeAttribute('src');
+                    galleryAudioEl.load();
+                } catch (_) {}
+                galleryAudioEl = null;
+            }
+            document.querySelectorAll('video, audio').forEach((media) => {
+                try {
+                    media.pause();
+                    media.muted = true;
+                    media.volume = 0;
+                    media.removeAttribute('src');
+                    media.remove();
+                } catch (_) {}
+            });
+            const overlay = document.getElementById('video-thumbnail-overlay');
+            if (overlay) {
+                overlay.style.opacity = '1';
+                overlay.style.pointerEvents = 'auto';
+            }
+            updateLetterMusicUI(false);
+            updateGalleryMusicUI(false);
+        }
+
+        function startCustomVideo() {
+            const radioModal = document.getElementById('modal-radio');
+            if (!radioModal || !radioModal.classList.contains('is-open')) {
+                destroyAllMediaElements();
+                return;
+            }
+
+            destroyAllMediaElements();
+
+            const mount = document.getElementById('video-player-mount');
+            const overlay = document.getElementById('video-thumbnail-overlay');
+            if (!mount) return;
+
+            const video = document.createElement('video');
+            video.id = 'surprise-video';
+            video.className = 'w-full h-full object-contain bg-black';
+            video.controls = true;
+            video.playsInline = true;
+            video.preload = 'metadata';
+            video.src = SURPRISE_VIDEO_URL;
+
+            video.addEventListener('play', () => {
+                if (!radioModal.classList.contains('is-open')) {
+                    destroyAllMediaElements();
+                }
+            });
+
+            mount.insertBefore(video, overlay || null);
+
+            if (overlay) {
+                overlay.style.opacity = '0';
+                overlay.style.pointerEvents = 'none';
+            }
+
+            video.play().catch(() => {});
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) destroyAllMediaElements();
+        });
+        window.addEventListener('pagehide', destroyAllMediaElements);
+        window.addEventListener('beforeunload', destroyAllMediaElements);
+
+        /* Fast, Non-Blocking Modal Controls */
+        const modalTimeouts = {};
+        function clearModalTimers(id) {
+            if (modalTimeouts[id]) {
+                modalTimeouts[id].forEach(clearTimeout);
+                modalTimeouts[id] = [];
+            }
+        }
+        function scheduleModalTask(id, fn, delay) {
+            if (!modalTimeouts[id]) modalTimeouts[id] = [];
+            modalTimeouts[id].push(setTimeout(fn, delay));
+        }
+
+        function openModal(id) {
+            const now = Date.now();
+            if (activeModalId === id && now - lastOpenTimestamp < 350) return;
+            lastOpenTimestamp = now;
+
+            const modal = document.getElementById(id);
+            if (!modal) return;
+
+            ALL_MODAL_IDS.forEach((otherId) => {
+                if (otherId !== id) {
+                    clearModalTimers(otherId);
+                    const otherEl = document.getElementById(otherId);
+                    if (otherEl) otherEl.classList.remove('is-open');
+                }
+            });
+
+            clearModalTimers(id);
+            destroyAllMediaElements();
+            isCanvasPaused = true;
+            activeModalId = id;
+
+            modal.classList.add('is-open');
+
+            if (id === 'modal-letter') {
+                startLetterAudio();
+            }
+
+            if (id === 'modal-camera') {
+                activeCardIndex = 0;
+                isDraggingCard = false;
+                isAnimatingSwipe = false;
+
+                const title = document.getElementById('moments-title');
+                const hearts = document.getElementById('moments-hearts');
+                const btn = document.getElementById('moments-back-btn');
+
+                title.classList.remove('show');
+                hearts.classList.remove('show');
+                btn.classList.remove('show');
+
+                renderPolaroidStack(true, true);
+                startGalleryAudio();
+
+                scheduleModalTask(id, () => {
+                    title.classList.add('show');
+                    hearts.classList.add('show');
+                    btn.classList.add('show');
+                }, 40);
+            }
+
+            if (id === 'modal-radio') {
+                const title = document.getElementById('music-title');
+                const videoBox = document.getElementById('music-video-container');
+                const btn = document.getElementById('music-back-btn');
+
+                title.classList.remove('show');
+                videoBox.classList.remove('show');
+                btn.classList.remove('show');
+
+                scheduleModalTask(id, () => {
+                    title.classList.add('show');
+                    videoBox.classList.add('show');
+                    btn.classList.add('show');
+                }, 40);
+            }
+
+            if (id !== 'modal-letter') {
+                safeConfetti({ particleCount: 28, spread: 55, origin: { y: 0.6 } });
+            }
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            clearModalTimers(id);
+            destroyAllMediaElements();
+            isCanvasPaused = false;
+            if (activeModalId === id) activeModalId = null;
+
+            modal.classList.remove('is-open');
+        }
+
+        function openLightbox(imgUrl, caption) {
+            const lb = document.getElementById('polaroid-lightbox');
+            document.getElementById('lightbox-img').src = imgUrl;
+            document.getElementById('lightbox-caption').innerText = caption;
+            lb.classList.remove('opacity-0', 'pointer-events-none');
+            lb.style.visibility = 'visible';
+            lb.querySelector('div').classList.remove('scale-95');
+            lb.querySelector('div').classList.add('scale-100');
+        }
+
+        function closeLightbox() {
+            const lb = document.getElementById('polaroid-lightbox');
+            lb.querySelector('div').classList.remove('scale-100');
+            lb.querySelector('div').classList.add('scale-95');
+            lb.classList.add('opacity-0', 'pointer-events-none');
+            lb.style.visibility = 'hidden';
+        }
+
+        /* Keyboard Support (Escape & Left/Right Arrow Swipe for Stack) */
+        document.addEventListener('keydown', (e) => {
+            const lb = document.getElementById('polaroid-lightbox');
+            const cameraModal = document.getElementById('modal-camera');
+
+            if (e.key === 'Escape') {
+                if (!lb.classList.contains('pointer-events-none')) {
+                    closeLightbox();
+                    return;
+                }
+                ALL_MODAL_IDS.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el && el.classList.contains('is-open')) {
+                        if (id === 'modal-letter') closeEnvelopeModal();
+                        else if (id === 'modal-key') { closeModal(id); setTimeout(resetAnniversaryFlow, 250); }
+                        else closeModal(id);
+                    }
+                });
+                return;
+            }
+
+            if (cameraModal && cameraModal.classList.contains('is-open') && lb.classList.contains('pointer-events-none')) {
+                if (e.key === 'ArrowRight') swipeDeck('right');
+                else if (e.key === 'ArrowLeft') swipeDeck('left');
+            }
+        });
+    </script>
+</body>
+</html>
